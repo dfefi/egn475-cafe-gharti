@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Kitchen board | Cafe Gharti{% endblock %}
+
+{% block content %}
+<header>
+  <h1>Kitchen board</h1>
+  <p>Tuesday, 10:18 AM · Luis is signed in as kitchen staff</p>
+</header>
+
+<div class="grid">
+  {% for status in statuses %}
+  {% set status_orders = orders|selectattr("status", "equalto", status)|list %}
+  <section aria-labelledby="{{ status }}-heading">
+    <h2 id="{{ status }}-heading">{{ status|title }} <small>({{ status_orders|length }})</small></h2>
+    {% if status_orders %}
+      {% for order in status_orders %}
+      <article>
+        <header><strong>Order #{{ order.id }}</strong> · {{ order.time }}</header>
+        <p><strong>{{ order.customer }}</strong></p>
+        <ul>
+          {% for item in order.line_items %}<li>{{ item }}</li>{% endfor %}
+        </ul>
+        {% if status == "received" %}
+        <a href="{{ url_for('kitchen') }}" role="button">Start preparing</a>
+        {% elif status == "preparing" %}
+        <a href="{{ url_for('kitchen') }}" role="button">Mark ready</a>
+        {% else %}
+        <a href="{{ url_for('kitchen') }}" role="button">Mark picked up</a>
+        {% endif %}
+      </article>
+      {% endfor %}
+    {% else %}
+      <article><p>No current orders have this status.</p></article>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  <section aria-labelledby="picked-up-heading">
+    <h2 id="picked-up-heading">Picked up <small>(0)</small></h2>
+    <article><p>No current orders have been picked up.</p></article>
+  </section>
+</div>
+
+<footer>
+  <a href="{{ url_for('orders') }}" role="button" class="secondary">View recent order history</a>
+</footer>
+{% endblock %}
