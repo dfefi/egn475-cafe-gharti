@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Your order | Cafe Gharti{% endblock %}
+
+{% block content %}
+<header>
+  <h1>Your order</h1>
+  <p>Review your items and tell us who to call when your order is ready.</p>
+</header>
+
+<form action="{{ url_for('confirmation') }}" method="get">
+  <section id="order-items" aria-labelledby="items-heading">
+    <h2 id="items-heading">Items</h2>
+    <label for="item">Menu item</label>
+    <select id="item" name="item">
+      {% for item in items if item.available %}
+      <option value="{{ item.id }}">{{ item.name }} — ${{ "%.2f"|format(item.price_cents / 100) }}</option>
+      {% endfor %}
+    </select>
+    <label for="quantity">Quantity</label>
+    <input id="quantity" name="quantity" type="number" min="1" value="1" required>
+    <label for="notes">Special notes <small>(optional)</small></label>
+    <textarea id="notes" name="notes" rows="2" placeholder="For example: no sugar"></textarea>
+  </section>
+  <section aria-labelledby="customer-heading">
+    <h2 id="customer-heading">Customer details</h2>
+    <label for="customer-name">Name for the order</label>
+    <input id="customer-name" name="customer-name" type="text" placeholder="Maya" required>
+  </section>
+  <aside>
+    <h2>Order total</h2>
+    <p><strong>1 × Cafe con leche</strong> <span>$3.50</span></p>
+  </aside>
+  <button type="submit">Place order</button>
+  <a href="{{ url_for('menu') }}" role="button" class="secondary">Back to menu</a>
+</form>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Menu | Cafe Gharti{% endblock %}
+
+{% block content %}
+<header>
+  <h1>Good morning, Maya</h1>
+  <p>Choose your coffee and breakfast. Sold-out items cannot be added.</p>
+</header>
+
+<nav aria-label="Menu categories">
+  <ul>
+    <li><a href="#hot-drinks">Hot drinks</a></li>
+    <li><a href="#bakery">Bakery</a></li>
+    <li><a href="#breakfast">Breakfast</a></li>
+  </ul>
+</nav>
+
+{% for category in ["Hot drinks", "Bakery", "Breakfast"] %}
+<section id="{{ category|lower|replace(' ', '-') }}" aria-labelledby="{{ category|lower|replace(' ', '-') }}-heading">
+  <h2 id="{{ category|lower|replace(' ', '-') }}-heading">{{ category }}</h2>
+  <div class="grid">
+    {% for item in items if item.category == category %}
+    <article {% if not item.available %}aria-label="Sold-out item"{% endif %}>
+      <h3>
+        <a href="{{ url_for('item_detail', item_id=item.id) }}">{{ item.name }}</a>
+        {% if not item.available %}<small>(sold out)</small>{% endif %}
+      </h3>
+      <p>{{ item.description }}</p>
+      <p><strong>${{ "%.2f"|format(item.price_cents / 100) }}</strong></p>
+      {% if item.available %}
+      <a href="{{ url_for('place_order') }}" role="button">Add to order</a>
+      {% else %}
+      <button disabled>Unavailable</button>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+<footer>
+  <a href="{{ url_for('place_order') }}" role="button">View your order</a>
+</footer>
+{% endblock %}

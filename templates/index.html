@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Cafe Gharti{% endblock %}
+
+{% block content %}
+<header>
+  <h1>Welcome to Cafe Gharti</h1>
+  <p>Good coffee, Cuban favorites, and a simple way to order.</p>
+</header>
+<article>
+  <h2>Start your order</h2>
+  <p>Browse today's menu or place an order for pickup.</p>
+  <p>
+    <a href="{{ url_for('menu') }}" role="button">View menu</a>
+    <a href="{{ url_for('place_order') }}" role="button" class="secondary">Place an order</a>
+  </p>
+</article>
+{% endblock %}
