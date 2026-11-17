@@ -86,3 +86,38 @@ satisfaction.
 |---|---|---|---|
 | Ask me five questions a product designer would ask before building an ordering app for a small Cuban café. | Questions about the current ordering process, customer types, kitchen workflow, order status, and prototype priorities. | Kept | The questions helped identify the users, current problems, and most important workflow. |
 | Help me organize a café ordering prototype into must-have and out-of-scope features. | A list covering the menu, ordering, kitchen status, payments, notifications, and loyalty features. | Changed | I kept the ordering and kitchen workflow features and moved payments, notifications, and loyalty features out of scope to keep the prototype manageable. |
+| Build the Flask sample data and routes for the Café Calle Ocho prototype. | A Flask app with menu, detail, order, kitchen, history, confirmation, status, and administration routes. | Changed | I reviewed the generated fields and routes, kept the required sample records and integer detail converter, and corrected the 404 and Jinja variable handling. |
+| Convert the static menu mockup into a Jinja template that loops over menu items. | A template that grouped items and showed hard-coded prices in a few places. | Changed | I kept the category layout and loops, but changed prices to use `price_cents / 100` with two-decimal formatting and links generated through `url_for()`. |
+| Convert the kitchen board into a shared-layout Jinja page with grouped status columns. | A board with status sections and order loops. | Changed | I kept the board structure, but renamed the order item field so Jinja could iterate it instead of resolving `items` as a dictionary method. |
+
+## Running the Flask prototype
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt
+.\\.venv\\Scripts\\python.exe -m flask --app app run --debug
+```
+
+Open `http://127.0.0.1:5000/`. Required routes include `/menu`, `/menu/<int:item_id>`,
+`/order/new`, `/kitchen`, and `/orders`.
+
+## Week 3 answers
+
+**Detail-route 404 flow:** The browser requests `/menu/<id>`, where Flask's
+`<int:item_id>` converter validates and passes the integer to `item_detail()`.
+The view searches `SAMPLE_ITEMS` for a matching `id`. If no record matches,
+it calls `abort(404)` and the custom 404 handler renders `404.html` with a
+404 status. Otherwise it renders `item.html` with the matching item.
+
+**Why `url_for()`:** `url_for()` generates links from Flask view function names
+instead of duplicating URL strings. It avoids broken navigation if routes
+change and keeps template links tied to the application's route definitions.
+
+**One Copilot correction:** Copilot-style conversion used a generic `order.items`
+name in the kitchen template. Jinja interpreted `items` as a dictionary method,
+so it could not iterate the order's item list. I renamed the sample-data field
+to `line_items` and updated the loop.
+
+**Hardest screen:** The kitchen board was hardest because it combines grouping,
+an empty state, repeated orders, and status-specific call-to-action labels.
+It also needed loops and conditionals to render only orders in each status
+column while keeping the four-column wireframe layout.
