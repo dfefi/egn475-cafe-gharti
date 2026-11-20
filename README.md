@@ -121,3 +121,68 @@ to `line_items` and updated the loop.
 an empty state, repeated orders, and status-specific call-to-action labels.
 It also needed loops and conditionals to render only orders in each status
 column while keeping the four-column wireframe layout.
+
+## Week 3 AI code review
+
+### Piece 1: detail view
+
+In `app.py`, `item_detail(item_id)` uses the integer supplied by
+`<int:item_id>`, searches `SAMPLE_ITEMS` for a matching dictionary, calls
+`abort(404)` when there is no match, and passes the matching item to
+`item.html`. I kept this implementation because it correctly separates route
+validation from template rendering and uses a custom 404 page.
+
+I changed the original AI-style loop to `next(...)` with `None` as the
+fallback. I rejected generated code that used a typed `/menu/` URL inside
+templates or that omitted the missing-record check. The remaining risk is that
+an invalid string detail route does not match Flask's integer converter, so
+Flask may serve a generic 404 rather than route through this view.
+
+### Piece 2: kitchen board template
+
+In `templates/kitchen.html`, Jinja loops over `statuses`, filters `orders`
+for each status, prints order metadata and line items, and chooses the button
+label from a conditional. I kept the loops and status-specific labels, but
+renamed the line-item field from `items` to `line_items` after reviewing the
+data passed by `kitchen()`. I rejected a hard-coded list of fake status links
+and an extra picked-up section that was unrelated to active kitchen work.
+
+The main weakness is that the action links all return to the kitchen page
+instead of changing database-backed status. That is acceptable for this
+prototype, but not for a live workflow. The template also assumes every order
+has `line_items`; the data contract is currently implicit.
+
+### Piece 3: shared layout and sample data
+
+`templates/base.html` defines the document shell and primary navigation.
+Each child template extends it and replaces the title and content blocks.
+Every navigation target is generated with `url_for()`, so route names rather
+than URL strings control links. I kept the Pico CSS CDN and viewport metadata.
+I rejected repeating `<nav>` markup in every screen and rejected storing menu
+prices as decimal values.
+
+The sample menu in `app.py` stores prices in integer cents, while templates
+divide by 100 and format to two decimals. This is consistent and avoids binary
+floating-point arithmetic for currency. A weakness is that category names,
+such as `"Hot drinks"` and `"Bakery"`, are repeated across data and templates.
+
+## Week 3 AI code-review reflection
+
+Copilot saved time by creating Flask route scaffolding and converting repeated
+HTML into Jinja loops. It was especially useful for a first draft of the
+sample dictionaries and status-column layout. It cost time when I had to trace
+field names across `app.py` and templates. The kitchen template's `items`
+field collided with Jinja dictionary behavior, and several repeated navigation
+links could have drifted if paths changed. Next week, I will specify the exact
+view variables, route names, field names, price units, and 404 behavior in each
+prompt. I will also ask for the smallest code change first, test its links and
+rendered variables, and review the diff before keeping it. This makes AI output
+faster to verify and keeps me responsible for every line.
+
+## Assignment 3.2 Copilot AI log
+
+| Prompt (or what I was typing) | What Copilot produced | Kept, changed, or rejected | Why |
+|---|---|---|---|
+| Build Flask sample data and route functions for a cafe prototype. | Menu, detail, order, kitchen, history, confirmation, status, and admin routes. | Changed | Kept the required routes and integer detail converter; corrected 404 handling and passed variables explicitly. |
+| Convert the static menu page into a Jinja template over `items`. | A loop with menu cards and price formatting. | Changed | Kept the loop and layout; kept cents in data and formatted `price_cents / 100` with two decimals. |
+| Convert the kitchen board into Jinja. | Status-column loops and order cards. | Changed | Kept the grouped board and status conditions; renamed `items` to `line_items` and reviewed the view variables. |
