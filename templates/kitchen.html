@@ -5,7 +5,7 @@
 {% block content %}
 <header>
   <h1>Kitchen board</h1>
-  <p>Tuesday, 10:18 AM · Luis is signed in as kitchen staff</p>
+  <p>Review orders and move each one through its current status.</p>
 </header>
 
 <div class="grid">
@@ -16,17 +16,19 @@
     {% if status_orders %}
       {% for order in status_orders %}
       <article>
-        <header><strong>Order #{{ order.id }}</strong> · {{ order.time }}</header>
+        <header>
+          <strong>Order #{{ order.id }}</strong> · {{ order.time }}
+          <mark>{{ order.status|title }}</mark>
+        </header>
         <p><strong>{{ order.customer }}</strong></p>
         <ul>
           {% for item in order.line_items %}<li>{{ item }}</li>{% endfor %}
         </ul>
-        {% if status == "received" %}
-        <a href="{{ url_for('kitchen') }}" role="button">Start preparing</a>
-        {% elif status == "preparing" %}
-        <a href="{{ url_for('kitchen') }}" role="button">Mark ready</a>
-        {% else %}
-        <a href="{{ url_for('kitchen') }}" role="button">Mark picked up</a>
+        {% if order.status in next_status %}
+        <form action="{{ url_for('update_order_status', order_id=order.id) }}" method="post">
+          <input type="hidden" name="status" value="{{ next_status[order.status] }}">
+          <button type="submit">{{ status_actions[order.status] }}</button>
+        </form>
         {% endif %}
       </article>
       {% endfor %}
