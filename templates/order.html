@@ -8,30 +8,38 @@
   <p>Review your items and tell us who to call when your order is ready.</p>
 </header>
 
-<form action="{{ url_for('confirmation') }}" method="get">
+{% if errors %}
+<ul role="alert" aria-label="Please correct these errors">
+  {% for error in errors %}
+  <li>{{ error }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<form action="{{ url_for('place_order') }}" method="post">
   <section id="order-items" aria-labelledby="items-heading">
     <h2 id="items-heading">Items</h2>
+    {% if items %}
     <label for="item">Menu item</label>
     <select id="item" name="item">
-      {% for item in items if item.available %}
-      <option value="{{ item.id }}">{{ item.name }} — ${{ "%.2f"|format(item.price_cents / 100) }}</option>
+      {% for item in items %}
+      <option value="{{ item.id }}" {% if form.get('item', '')|string == item.id|string %}selected{% endif %}>{{ item.name }} — ${{ "%.2f"|format(item.price_cents / 100) }}</option>
       {% endfor %}
     </select>
+    {% else %}
+    <p>No menu items are currently available.</p>
+    {% endif %}
     <label for="quantity">Quantity</label>
-    <input id="quantity" name="quantity" type="number" min="1" value="1" required>
+    <input id="quantity" name="quantity" type="number" min="1" max="20" step="1" value="{{ form.get('quantity', '1') }}" required>
     <label for="notes">Special notes <small>(optional)</small></label>
-    <textarea id="notes" name="notes" rows="2" placeholder="For example: no sugar"></textarea>
+    <textarea id="notes" name="notes" rows="2" maxlength="500" placeholder="For example: no sugar">{{ form.get('notes', '') }}</textarea>
   </section>
   <section aria-labelledby="customer-heading">
     <h2 id="customer-heading">Customer details</h2>
     <label for="customer-name">Name for the order</label>
-    <input id="customer-name" name="customer-name" type="text" placeholder="Maya" required>
+    <input id="customer-name" name="customer-name" type="text" maxlength="80" placeholder="Maya" value="{{ form.get('customer-name', '') }}" required>
   </section>
-  <aside>
-    <h2>Order total</h2>
-    <p><strong>1 × Cafe con leche</strong> <span>$3.50</span></p>
-  </aside>
-  <button type="submit">Place order</button>
+  <button type="submit" {% if not items %}disabled{% endif %}>Place order</button>
   <a href="{{ url_for('menu') }}" role="button" class="secondary">Back to menu</a>
 </form>
 {% endblock %}

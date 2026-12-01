@@ -6,21 +6,21 @@
 <article>
   <header>
     <h1>Order received!</h1>
-    <p>Thanks, Maya. We have your order and the kitchen is reviewing it.</p>
+    <p>Thanks, {{ order.customer_name }}. The kitchen is reviewing your order.</p>
   </header>
   <dl>
-    <dt>Order number</dt><dd><strong>#1042</strong></dd>
-    <dt>Name</dt><dd>Maya</dd>
-    <dt>Status</dt><dd><mark>Received</mark></dd>
+    <dt>Order number</dt><dd><strong>#{{ order.id }}</strong></dd>
+    <dt>Name</dt><dd>{{ order.customer_name }}</dd>
+    <dt>Status</dt><dd><mark>{{ order.status|title }}</mark></dd>
   </dl>
   <h2>Items</h2>
   <ul>
-    <li>1 × Cafe con leche <strong>$3.50</strong></li>
-    <li>1 × Guava and cheese pastry <strong>$4.25</strong></li>
+    {% for item in items %}
+    <li>{{ item.quantity }} × {{ item.name }}</li>
+    {% endfor %}
   </ul>
-  <p><strong>Total: $7.75</strong></p>
   <footer>
-    <a href="{{ url_for('order_status') }}" role="button">Check order status</a>
+    <a href="{{ url_for('order_status') }}?order-number={{ order.id }}" role="button">Check order status</a>
     <a href="{{ url_for('menu') }}" role="button" class="secondary">Order something else</a>
   </footer>
 </article>
