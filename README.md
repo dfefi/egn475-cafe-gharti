@@ -104,9 +104,9 @@ Open `http://127.0.0.1:5000/`. Required routes include `/menu`, `/menu/<int:item
 
 **Detail-route 404 flow:** The browser requests `/menu/<id>`, where Flask's
 `<int:item_id>` converter validates and passes the integer to `item_detail()`.
-The view searches `SAMPLE_ITEMS` for a matching `id`. If no record matches,
+The view looks up the row in SQLite using a `?` placeholder. If no row matches,
 it calls `abort(404)` and the custom 404 handler renders `404.html` with a
-404 status. Otherwise it renders `item.html` with the matching item.
+404 status. Otherwise it renders `item.html` with the matching row.
 
 **Why `url_for()`:** `url_for()` generates links from Flask view function names
 instead of duplicating URL strings. It avoids broken navigation if routes
@@ -161,10 +161,10 @@ than URL strings control links. I kept the Pico CSS CDN and viewport metadata.
 I rejected repeating `<nav>` markup in every screen and rejected storing menu
 prices as decimal values.
 
-The sample menu in `app.py` stores prices in integer cents, while templates
-divide by 100 and format to two decimals. This is consistent and avoids binary
-floating-point arithmetic for currency. A weakness is that category names,
-such as `"Hot drinks"` and `"Bakery"`, are repeated across data and templates.
+The menu table stores prices in integer cents, while templates divide by 100
+and format to two decimals. This is consistent and avoids binary floating-point
+arithmetic for currency. Category names, such as `"Hot drinks"` and `"Bakery"`,
+are repeated across the database seed and templates.
 
 ## Week 3 AI code-review reflection
 
@@ -178,6 +178,40 @@ view variables, route names, field names, price units, and 404 behavior in each
 prompt. I will also ask for the smallest code change first, test its links and
 rendered variables, and review the diff before keeping it. This makes AI output
 faster to verify and keeps me responsible for every line.
+
+## Week 4: SQLite persistence
+
+The database schema is in `schema.sql`; `db.py` provides request-scoped SQLite
+connections and the `init-db` Flask command. The database is stored at
+`instance/cafe.sqlite`, which is ignored by Git. Run
+`.\\.venv\\Scripts\\python.exe -m flask --app app init-db` from the project
+folder to rebuild it with the starter menu and orders.
+
+The menu, menu detail, order selection, and menu administration views read
+menu items from SQLite. Staff can add items at `/admin/menu/new`; the form
+stores prices as integer cents and commits each insert. Existing kitchen and
+order-history screens remain sample views for now.
+
+### Questions
+
+1. **What does the `?` placeholder protect the app from?** It keeps submitted
+   values as data rather than executable SQL, preventing SQL injection. For
+   example, a name such as `' OR 1=1 --` can alter an f-string-built query,
+   while a parameterized query treats it as an ordinary name.
+2. **Why store prices as cents?** Integer cents avoid binary floating-point
+   rounding errors when storing and calculating money.
+3. **What happens without `db.commit()`?** SQLite keeps the insert in the
+   connection's uncommitted transaction. Closing the connection without a
+   commit rolls it back, so the record does not appear on the next request.
+4. **Which schema part changed after review?** I made `orders.user_id` nullable
+   because the seeded orders are guest orders and do not have user accounts
+   yet. The foreign key still validates user IDs when a user is provided.
+
+### Copilot AI log
+
+| Prompt (or what I was typing) | What Copilot produced | Kept, changed, or rejected | Why |
+|---|---|---|---|
+| Add SQLite database persistence for the cafe menu: schema, Flask connection helper and init command, database-backed list/detail pages, and a create form. | A SQLite schema and seed rows, request-scoped connection helper, initialization command, parameterized menu queries, and a staff form that inserts menu items. | Changed | I aligned the schema and routes with the existing Cafe Gharti menu fields, kept guest orders possible with a nullable user link, and left the unrelated order-board mock data unchanged. |
 
 ## Assignment 3.2 Copilot AI log
 

@@ -1,59 +1,16 @@
-from flask import Flask, abort, render_template
+import os
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+from flask import Flask, abort, redirect, render_template, request, url_for
+
+import db
 
 
 app = Flask(__name__)
+app.config["DATABASE"] = os.path.join(app.instance_path, "cafe.sqlite")
+os.makedirs(app.instance_path, exist_ok=True)
+db.init_app(app)
 
-
-SAMPLE_ITEMS = [
-    {
-        "id": 1,
-        "name": "Cafe con leche",
-        "category": "Hot drinks",
-        "description": "Espresso with steamed milk and a little sugar.",
-        "price_cents": 350,
-        "available": True,
-    },
-    {
-        "id": 2,
-        "name": "Guava iced tea",
-        "category": "Hot drinks",
-        "description": "Black tea poured over ice with guava and lime.",
-        "price_cents": 300,
-        "available": True,
-    },
-    {
-        "id": 3,
-        "name": "Guava and cheese pastry",
-        "category": "Bakery",
-        "description": "Flaky pastry filled with guava paste and cream cheese.",
-        "price_cents": 425,
-        "available": True,
-    },
-    {
-        "id": 4,
-        "name": "Ham croqueta",
-        "category": "Bakery",
-        "description": "Crisp ham croquettes with a creamy center.",
-        "price_cents": 275,
-        "available": False,
-    },
-    {
-        "id": 5,
-        "name": "Cuban toast breakfast",
-        "category": "Breakfast",
-        "description": "Pressed Cuban toast, eggs, and seasonal fruit.",
-        "price_cents": 850,
-        "available": True,
-    },
-    {
-        "id": 6,
-        "name": "Tamal cubano",
-        "category": "Breakfast",
-        "description": "Warm Cuban-style corn tamal served with coffee.",
-        "price_cents": 650,
-        "available": True,
-    },
-]
 
 SAMPLE_KITCHEN_ORDERS = [
     {
@@ -111,12 +68,20 @@ def home():
 
 @app.route("/menu")
 def menu():
-    return render_template("menu.html", items=SAMPLE_ITEMS)
+    items = db.get_db().execute(
+        "SELECT id, name, category, description, price_cents, available "
+        "FROM menu_items ORDER BY name"
+    ).fetchall()
+    return render_template("menu.html", items=items)
 
 
 @app.route("/menu/<int:item_id>")
 def item_detail(item_id):
-    item = next((record for record in SAMPLE_ITEMS if record["id"] == item_id), None)
+    item = db.get_db().execute(
+        "SELECT id, name, category, description, price_cents, available "
+        "FROM menu_items WHERE id = ?",
+        (item_id,),
+    ).fetchone()
     if item is None:
         abort(404)
     return render_template("item.html", item=item)
@@ -124,7 +89,11 @@ def item_detail(item_id):
 
 @app.route("/order/new")
 def place_order():
-    return render_template("order.html", items=SAMPLE_ITEMS)
+    items = db.get_db().execute(
+        "SELECT id, name, category, description, price_cents, available "
+        "FROM menu_items ORDER BY name"
+    ).fetchall()
+    return render_template("order.html", items=items)
 
 
 @app.route("/kitchen")
@@ -154,7 +123,63 @@ def order_status():
 
 @app.route("/menu-admin")
 def menu_admin():
-    return render_template("menu_admin.html", items=SAMPLE_ITEMS)
+    items = db.get_db().execute(
+        "SELECT id, name, category, description, price_cents, available "
+        "FROM menu_items ORDER BY name"
+    ).fetchall()
+    return render_template("menu_admin.html", items=items)
+
+
+@app.route("/admin/menu/new", methods=["GET", "POST"])
+def new_menu_item():
+    error = None
+    form = request.form if request.method == "POST" else {"available": "1"}
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        category = request.form.get("category", "").strip()
+        description = request.form.get("description", "").strip()
+        price_text = request.form.get("price", "").strip()
+
+        if not name:
+            error = "Enter a name for the menu item."
+        elif category not in ("Hot drinks", "Bakery", "Breakfast"):
+            error = "Choose a valid category."
+        else:
+            try:
+                price = Decimal(price_text)
+                if not price.is_finite():
+                    raise InvalidOperation
+                price_cents = int(
+                    (price * 100).quantize(
+                        Decimal("1"), rounding=ROUND_HALF_UP
+                    )
+                )
+            except InvalidOperation:
+                error = "Enter a valid price."
+            else:
+                if price < 0:
+                    error = "Price cannot be negative."
+                elif price_cents > 9223372036854775807:
+                    error = "Price is too large."
+                else:
+                    connection = db.get_db()
+                    connection.execute(
+                        "INSERT INTO menu_items "
+                        "(name, category, description, price_cents, available) "
+                        "VALUES (?, ?, ?, ?, ?)",
+                        (
+                            name,
+                            category,
+                            description,
+                            price_cents,
+                            1 if request.form.get("available") else 0,
+                        ),
+                    )
+                    connection.commit()
+                    return redirect(url_for("menu"))
+
+    return render_template("new_menu_item.html", error=error, form=form)
 
 
 @app.errorhandler(404)
