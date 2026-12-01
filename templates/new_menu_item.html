@@ -1,40 +1,44 @@
 {% extends "base.html" %}
 
-{% block title %}Add menu item | Cafe Gharti{% endblock %}
+{% block title %}{{ page_title }} | Cafe Gharti{% endblock %}
 
 {% block content %}
 <header>
-  <h1>Add a menu item</h1>
-  <p>Create a menu item that will be saved for future visits.</p>
+  <h1>{{ page_title }}</h1>
+  <p>{{ page_description }}</p>
 </header>
 
-{% if error %}
-<p role="alert">{{ error }}</p>
+{% if errors %}
+<ul role="alert" aria-label="Please correct these errors">
+  {% for error in errors %}
+  <li>{{ error }}</li>
+  {% endfor %}
+</ul>
 {% endif %}
 
-<form action="{{ url_for('new_menu_item') }}" method="post">
+<form action="{{ form_action }}" method="post">
   <label for="name">Item name</label>
-  <input id="name" name="name" type="text" value="{{ form.get('name', '') }}" required>
+  <input id="name" name="name" type="text" maxlength="80" value="{{ form.get('name', '') }}" required>
 
   <label for="description">Description</label>
   <textarea id="description" name="description" rows="2">{{ form.get('description', '') }}</textarea>
 
   <label for="price">Price in dollars</label>
-  <input id="price" name="price" type="number" min="0" step="0.01" value="{{ form.get('price', '') }}" required>
+  <input id="price" name="price" type="number" min="0.01" max="50" step="0.01" value="{{ form.get('price', '') }}" required>
 
   <label for="category">Category</label>
   <select id="category" name="category" required>
-    {% for category in ["Hot drinks", "Bakery", "Breakfast"] %}
+    {% for category in categories %}
     <option value="{{ category }}" {% if form.get('category', 'Hot drinks') == category %}selected{% endif %}>{{ category }}</option>
     {% endfor %}
   </select>
 
   <label for="available">
-    <input id="available" name="available" type="checkbox" value="1" {% if form.get('available', '1') %}checked{% endif %}>
+    <input id="available" name="available" type="checkbox" value="1" {% if form.get('available') %}checked{% endif %}>
     Available
   </label>
 
-  <button type="submit">Save menu item</button>
+  <button type="submit">{{ submit_label }}</button>
   <a href="{{ url_for('menu_admin') }}" role="button" class="secondary">Cancel</a>
 </form>
 {% endblock %}

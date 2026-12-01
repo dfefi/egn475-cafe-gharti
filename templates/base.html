@@ -23,6 +23,15 @@
   </header>
 
   <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <section aria-label="Notifications">
+        {% for category, message in messages %}
+        <article role="{% if category == 'error' %}alert{% else %}status{% endif %}">{{ message }}</article>
+        {% endfor %}
+      </section>
+      {% endif %}
+    {% endwith %}
     {% block content %}{% endblock %}
   </main>
 </body>

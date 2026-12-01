@@ -16,14 +16,19 @@
 <section aria-labelledby="current-items-heading">
   <h2 id="current-items-heading">Current items</h2>
   <table>
-    <thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col">Availability</th><th scope="col">Action</th></tr></thead>
+    <thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col">Availability</th><th scope="col">Actions</th></tr></thead>
     <tbody>
       {% for item in items %}
       <tr>
         <th scope="row">{{ item.name }}</th>
         <td>${{ "%.2f"|format(item.price_cents / 100) }}</td>
         <td>{% if item.available %}Available{% else %}Sold out{% endif %}</td>
-        <td><a href="{{ url_for('menu_admin') }}">Edit</a></td>
+        <td>
+          <a href="{{ url_for('edit_menu_item', item_id=item.id) }}">Edit</a>
+          <form action="{{ url_for('delete_menu_item', item_id=item.id) }}" method="post" onsubmit="return confirm('Delete this menu item? Items with order history will be marked unavailable.')">
+            <button type="submit" class="secondary">Delete</button>
+          </form>
+        </td>
       </tr>
       {% endfor %}
     </tbody>
