@@ -100,6 +100,19 @@ satisfaction.
 Open `http://127.0.0.1:5000/`. Required routes include `/menu`, `/menu/<int:item_id>`,
 `/order/new`, `/kitchen`, and `/orders`.
 
+The prototype uses a generated session key when `FLASK_SECRET_KEY` is not set.
+Set that environment variable to a stable secret before deploying the app.
+
+Run the Week 5 route and validation tests with:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -v
+```
+
+Menu create/edit share server-side validation. Order submission validates
+quantity and uses POST/redirect/GET, while kitchen status changes are accepted
+only through the next allowed POST transition.
+
 ## Week 3 answers
 
 **Detail-route 404 flow:** The browser requests `/menu/<id>`, where Flask's
