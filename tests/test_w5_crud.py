@@ -164,6 +164,19 @@ class WeekFiveRoutesTest(unittest.TestCase):
             404,
         )
 
+    def test_availability_toggle_explains_customer_visibility(self):
+        for path in ("/admin/menu/new", "/admin/menu/1/edit"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertIn(
+                    "Customers can order this item while it is available.",
+                    response.get_data(as_text=True),
+                )
+                self.assertIn(
+                    "Clear the box to hide it without deleting it.",
+                    response.get_data(as_text=True),
+                )
+
     def test_order_quantity_validation_and_post_redirect_get(self):
         for quantity in ("0", "21", "abc"):
             with self.subTest(quantity=quantity):

@@ -34,9 +34,10 @@
   </select>
 
   <label for="available">
-    <input id="available" name="available" type="checkbox" value="1" {% if form.get('available') %}checked{% endif %}>
+    <input id="available" name="available" type="checkbox" value="1" aria-describedby="availability-help" {% if form.get('available') %}checked{% endif %}>
     Available
   </label>
+  <small id="availability-help">Customers can order this item while it is available. Clear the box to hide it without deleting it.</small>
 
   <button type="submit">{{ submit_label }}</button>
   <a href="{{ url_for('menu_admin') }}" role="button" class="secondary">Cancel</a>
