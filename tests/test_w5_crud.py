@@ -177,6 +177,16 @@ class WeekFiveRoutesTest(unittest.TestCase):
                     response.get_data(as_text=True),
                 )
 
+    def test_kitchen_board_distinguishes_sample_and_saved_orders(self):
+        response = self.client.get("/kitchen")
+        html = response.get_data(as_text=True)
+        self.assertIn("This database starts with sample orders.", html)
+        self.assertIn(
+            "Customer submissions and staff status changes are saved;",
+            html,
+        )
+        self.assertIn("refresh the board to see updates.", html)
+
     def test_order_quantity_validation_and_post_redirect_get(self):
         for quantity in ("0", "21", "abc"):
             with self.subTest(quantity=quantity):
