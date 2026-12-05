@@ -187,6 +187,12 @@ class WeekFiveRoutesTest(unittest.TestCase):
         )
         self.assertIn("refresh the board to see updates.", html)
 
+    def test_primary_navigation_uses_clear_menu_management_label(self):
+        response = self.client.get("/")
+        html = response.get_data(as_text=True)
+        self.assertIn('href="/menu-admin">Manage menu</a>', html)
+        self.assertNotIn(">Menu administration</a>", html)
+
     def test_order_quantity_validation_and_post_redirect_get(self):
         for quantity in ("0", "21", "abc"):
             with self.subTest(quantity=quantity):
