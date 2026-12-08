@@ -1,22 +1,27 @@
+import functools
 import os
+import sqlite3
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from flask import (
     Flask,
     abort,
     flash,
+    g,
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
+from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
 
 
 app = Flask(__name__)
 app.config["DATABASE"] = os.path.join(app.instance_path, "cafe.sqlite")
-app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY") or os.urandom(32)
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev")
 os.makedirs(app.instance_path, exist_ok=True)
 db.init_app(app)
 
@@ -33,6 +38,39 @@ STATUS_ACTIONS = {
     "preparing": "Mark ready",
     "ready": "Mark picked up",
 }
+
+
+def login_required(view):
+    @functools.wraps(view)
+    def wrapped_view(**kwargs):
+        if g.user is None:
+            return redirect(url_for("login"))
+        return view(**kwargs)
+
+    return wrapped_view
+
+
+def staff_required(view):
+    @functools.wraps(view)
+    def wrapped_view(**kwargs):
+        if g.user["role"] != "staff":
+            abort(403)
+        return view(**kwargs)
+
+    return wrapped_view
+
+
+@app.before_request
+def load_logged_in_user():
+    user_id = session.get("user_id")
+    if user_id is None:
+        g.user = None
+    else:
+        g.user = db.get_db().execute(
+            "SELECT id, username, role FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+
 
 def validate_menu_item(form):
     errors = []
@@ -91,6 +129,74 @@ def home():
     return render_template("index.html")
 
 
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        errors = []
+
+        if not username:
+            errors.append("Enter a username.")
+        elif len(username) > 80:
+            errors.append("Username must be 80 characters or fewer.")
+        if len(password) < 8:
+            errors.append("Password must be at least 8 characters.")
+
+        if not errors:
+            connection = db.get_db()
+            try:
+                connection.execute(
+                    "INSERT INTO users (username, password_hash, role) "
+                    "VALUES (?, ?, 'customer')",
+                    (username, generate_password_hash(password)),
+                )
+                connection.commit()
+            except sqlite3.IntegrityError:
+                errors.append("That username is taken.")
+            else:
+                flash("Registration successful. Please log in.", "success")
+                return redirect(url_for("login"))
+
+        return render_template(
+            "register.html",
+            username=username,
+            errors=errors,
+        )
+
+    return render_template("register.html", username="", errors=[])
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        user = db.get_db().execute(
+            "SELECT id, username, password_hash, role FROM users "
+            "WHERE username = ?",
+            (username,),
+        ).fetchone()
+
+        if user is None or not check_password_hash(
+            user["password_hash"], password
+        ):
+            flash("Incorrect username or password.", "error")
+            return render_template("login.html", username=username)
+
+        session.clear()
+        session["user_id"] = user["id"]
+        return redirect(url_for("home"))
+
+    return render_template("login.html", username="")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("home"))
+
+
 @app.route("/menu")
 def menu():
     items = db.get_db().execute(
@@ -113,6 +219,7 @@ def item_detail(item_id):
 
 
 @app.route("/order/new", methods=["GET", "POST"])
+@login_required
 def place_order():
     connection = db.get_db()
     items = connection.execute(
@@ -150,9 +257,9 @@ def place_order():
 
         if not errors:
             cursor = connection.execute(
-                "INSERT INTO orders (customer_name, status, notes) "
-                "VALUES (?, 'received', ?)",
-                (customer_name, notes),
+                "INSERT INTO orders (user_id, customer_name, status, notes) "
+                "VALUES (?, ?, 'received', ?)",
+                (g.user["id"], customer_name, notes),
             )
             order_id = cursor.lastrowid
             connection.execute(
@@ -173,6 +280,8 @@ def place_order():
 
 
 @app.route("/kitchen")
+@login_required
+@staff_required
 def kitchen():
     connection = db.get_db()
     rows = connection.execute(
@@ -198,11 +307,13 @@ def kitchen():
 
 
 @app.route("/orders")
+@login_required
 def orders():
     connection = db.get_db()
     rows = connection.execute(
         "SELECT id, customer_name AS customer, status "
-        "FROM orders WHERE status = 'picked up' ORDER BY id DESC"
+        "FROM orders WHERE user_id = ? ORDER BY created_at DESC, id DESC",
+        (g.user["id"],),
     ).fetchall()
     history = []
     for row in rows:
@@ -222,16 +333,19 @@ def orders():
 
 
 @app.route("/confirmation")
+@login_required
 def confirmation_redirect():
     return redirect(url_for("place_order"))
 
 
 @app.route("/confirmation/<int:order_id>")
+@login_required
 def confirmation(order_id):
     connection = db.get_db()
     order = connection.execute(
-        "SELECT id, customer_name, status FROM orders WHERE id = ?",
-        (order_id,),
+        "SELECT id, customer_name, status FROM orders "
+        "WHERE id = ? AND user_id = ?",
+        (order_id, g.user["id"]),
     ).fetchone()
     if order is None:
         abort(404)
@@ -243,6 +357,7 @@ def confirmation(order_id):
 
 
 @app.route("/status")
+@login_required
 def order_status():
     connection = db.get_db()
     order_number = request.args.get("order-number", "")
@@ -257,8 +372,9 @@ def order_status():
             errors.append("Enter a valid order number.")
         else:
             order = connection.execute(
-                "SELECT id, customer_name, status FROM orders WHERE id = ?",
-                (order_id,),
+                "SELECT id, customer_name, status FROM orders "
+                "WHERE id = ? AND user_id = ?",
+                (order_id, g.user["id"]),
             ).fetchone()
             if order is None:
                 errors.append("No order was found with that number.")
@@ -279,6 +395,8 @@ def order_status():
 
 
 @app.route("/menu-admin")
+@login_required
+@staff_required
 def menu_admin():
     items = db.get_db().execute(
         "SELECT id, name, category, description, price_cents, available "
@@ -288,6 +406,8 @@ def menu_admin():
 
 
 @app.route("/admin/menu/new", methods=["GET", "POST"])
+@login_required
+@staff_required
 def new_menu_item():
     form = request.form if request.method == "POST" else {"available": "1"}
     errors = []
@@ -325,6 +445,8 @@ def new_menu_item():
 
 
 @app.route("/admin/menu/<int:item_id>/edit", methods=["GET", "POST"])
+@login_required
+@staff_required
 def edit_menu_item(item_id):
     connection = db.get_db()
     item = connection.execute(
@@ -378,6 +500,8 @@ def edit_menu_item(item_id):
 
 
 @app.route("/admin/menu/<int:item_id>/delete", methods=["POST"])
+@login_required
+@staff_required
 def delete_menu_item(item_id):
     connection = db.get_db()
     item = connection.execute(
@@ -411,6 +535,8 @@ def delete_menu_item(item_id):
 
 
 @app.route("/orders/<int:order_id>/status", methods=["POST"])
+@login_required
+@staff_required
 def update_order_status(order_id):
     connection = db.get_db()
     order = connection.execute(
@@ -443,3 +569,8 @@ def update_order_status(order_id):
 @app.errorhandler(404)
 def page_not_found(error):
     return render_template("404.html"), 404
+
+
+@app.errorhandler(403)
+def forbidden(error):
+    return render_template("403.html"), 403
