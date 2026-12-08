@@ -226,7 +226,7 @@ def place_order():
         "SELECT id, name, category, description, price_cents, available "
         "FROM menu_items WHERE available = 1 ORDER BY name"
     ).fetchall()
-    form = request.form if request.method == "POST" else {}
+    form = request.form if request.method == "POST" else request.args
     errors = []
 
     if request.method == "POST":

@@ -197,6 +197,15 @@ class WeekFiveRoutesTest(unittest.TestCase):
         self.assertIn('href="/menu-admin">Manage menu</a>', html)
         self.assertNotIn(">Menu administration</a>", html)
 
+    def test_add_to_order_preserves_the_selected_menu_item(self):
+        menu = self.client.get("/menu").get_data(as_text=True)
+        detail = self.client.get("/menu/2").get_data(as_text=True)
+        self.assertIn('href="/order/new?item=2"', menu)
+        self.assertIn('href="/order/new?item=2"', detail)
+
+        order = self.client.get("/order/new?item=2").get_data(as_text=True)
+        self.assertRegex(order, r'<option value="2" selected>Guava iced tea')
+
     def test_order_quantity_validation_and_post_redirect_get(self):
         for quantity in ("0", "21", "abc"):
             with self.subTest(quantity=quantity):

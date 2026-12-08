@@ -11,7 +11,7 @@
   <p>{{ item.description }}</p>
   <p><strong>${{ "%.2f"|format(item.price_cents / 100) }}</strong></p>
   {% if item.available %}
-  <a href="{{ url_for('place_order') }}" role="button">Add to order</a>
+  <a href="{{ url_for('place_order', item=item.id) }}" role="button">Add to order</a>
   {% else %}
   <button disabled>Unavailable</button>
   {% endif %}
