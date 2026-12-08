@@ -100,18 +100,25 @@ satisfaction.
 Open `http://127.0.0.1:5000/`. Required routes include `/menu`, `/menu/<int:item_id>`,
 `/order/new`, `/kitchen`, and `/orders`.
 
-The prototype uses a generated session key when `FLASK_SECRET_KEY` is not set.
-Set that environment variable to a stable secret before deploying the app.
+The app uses `SECRET_KEY` for session signing, with the development-only value
+`dev` as a local fallback. Set a strong environment variable before deploying;
+never commit a production secret. Running `init-db` creates a development
+staff account (`staff` / `staff1234`) with a hashed password. New registrations
+receive the customer role.
 
-Run the Week 5 route and validation tests with:
+Run the route, authentication, and validation tests with:
 
 ```powershell
 .\\.venv\\Scripts\\python.exe -m unittest discover -s tests -v
 ```
 
-Menu create/edit share server-side validation. Order submission validates
-quantity and uses POST/redirect/GET, while kitchen status changes are accepted
-only through the next allowed POST transition.
+Menu create/edit share server-side validation and are staff-only. Customers
+must log in to place orders, and order history, confirmation, and status
+lookups are restricted to the signed-in user's orders. The kitchen board and
+order status changes are staff-only. Staff see only their own rows on My
+orders; the kitchen board is the staff view of all orders. Order submission
+validates quantity and uses POST/redirect/GET, while kitchen status changes
+are accepted only through the next allowed POST transition.
 
 ## Week 3 answers
 
