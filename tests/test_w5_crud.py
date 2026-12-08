@@ -206,6 +206,11 @@ class WeekFiveRoutesTest(unittest.TestCase):
         order = self.client.get("/order/new?item=2").get_data(as_text=True)
         self.assertRegex(order, r'<option value="2" selected>Guava iced tea')
 
+    def test_menu_footer_label_matches_its_order_form_destination(self):
+        menu = self.client.get("/menu").get_data(as_text=True)
+        self.assertIn('href="/order/new" role="button">Place an order</a>', menu)
+        self.assertNotIn(">View your order</a>", menu)
+
     def test_order_quantity_validation_and_post_redirect_get(self):
         for quantity in ("0", "21", "abc"):
             with self.subTest(quantity=quantity):
