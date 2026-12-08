@@ -20,6 +20,10 @@ class WeekFiveRoutesTest(unittest.TestCase):
         with app.app_context():
             db.init_db()
         self.client = app.test_client()
+        self.client.post(
+            "/login",
+            data={"username": "staff", "password": "staff1234"},
+        )
 
     def tearDown(self):
         app.config.update(
