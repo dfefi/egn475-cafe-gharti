@@ -72,6 +72,13 @@ def load_logged_in_user():
         ).fetchone()
 
 
+@app.after_request
+def prevent_authenticated_page_caching(response):
+    if g.user is not None:
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def validate_menu_item(form):
     errors = []
     name = form.get("name", "").strip()
