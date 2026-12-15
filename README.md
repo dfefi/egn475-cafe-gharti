@@ -106,10 +106,11 @@ never commit a production secret. Running `init-db` creates a development
 staff account (`staff` / `staff1234`) with a hashed password. New registrations
 receive the customer role.
 
-Run the route, authentication, and validation tests with:
+Run the route, authentication, and validation tests with pytest. Each pytest
+fixture uses a fresh SQLite database in a temporary directory:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -v
+.\\.venv\\Scripts\\python.exe -m pytest -v
 ```
 
 Menu create/edit share server-side validation and are staff-only. Customers
