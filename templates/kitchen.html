@@ -25,6 +25,9 @@
         <ul>
           {% for item in order.line_items %}<li>{{ item }}</li>{% endfor %}
         </ul>
+        {% if order.notes %}
+        <p><strong>Customer notes:</strong> {{ order.notes }}</p>
+        {% endif %}
         {% if order.status in next_status %}
         <form action="{{ url_for('update_order_status', order_id=order.id) }}" method="post">
           <input type="hidden" name="status" value="{{ next_status[order.status] }}">

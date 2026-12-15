@@ -285,7 +285,7 @@ def place_order():
 def kitchen():
     connection = db.get_db()
     rows = connection.execute(
-        "SELECT id, customer_name AS customer, status, "
+        "SELECT id, customer_name AS customer, notes, status, "
         "strftime('%H:%M', created_at) AS time "
         "FROM orders ORDER BY created_at DESC, id DESC"
     ).fetchall()
