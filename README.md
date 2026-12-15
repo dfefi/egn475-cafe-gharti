@@ -4,10 +4,7 @@ Cafe Gharti is a Flask café-ordering prototype where customers place orders and
 
 ## Live demo
 
-Deployment is pending PythonAnywhere account setup. After deployment, replace
-the URL below with the assigned live address:
-
-`https://YOUR_PYTHONANYWHERE_USERNAME.pythonanywhere.com`
+https://lalgharti.pythonanywhere.com/
 
 ## Option and target users
 
@@ -35,6 +32,10 @@ shared board for preparing and completing orders.
 | Customer order history | Staff kitchen board |
 |---|---|
 | ![Customer order history](submission-assets/w6-customer-my-orders.png) | ![Staff kitchen board](submission-assets/w6-staff-kitchen.png) |
+
+| Live order confirmation | Staff menu administration |
+|---|---|
+| ![Live order confirmation](submission-assets/w8-customer-confirmation.png) | ![Staff menu administration](submission-assets/w8-menu-admin.png) |
 
 ## Run locally
 
@@ -80,6 +81,25 @@ database fields, role checks, and edge cases; tests and bug fixes were checked
 locally before being kept. The course-specific AI logs below record examples
 and decisions.
 
+## PythonAnywhere deployment
+
+The live app uses PythonAnywhere's manual Flask/WSGI configuration with Python
+3.12. Its source and working directory are
+`/home/lalgharti/egn475-cafe-gharti`, and its virtualenv is
+`/home/lalgharti/.virtualenvs/egn475-venv`. The `/static/` URL maps to the
+repository's `static` directory.
+
+The web server loads the app through its server-only WSGI file. A random
+production `SECRET_KEY` is stored in the ignored `instance/.secret_key` file
+on the server and loaded into the environment; no production secret is in
+this repository. The hosted SQLite database is initialized with
+`flask --app app init-db`, which creates the starter menu and sample orders.
+The app and test suite were verified on PythonAnywhere after deployment.
+
+PythonAnywhere's current free-site dashboard requires a monthly renewal click
+to keep the site active. Check the Web tab's displayed date and renew before
+the site is disabled.
+
 ## Known limitations and next steps
 
 - This is a learning prototype, not a production ordering system. It has no
@@ -90,9 +110,10 @@ and decisions.
 - The menu and sample orders are static seed data; `init-db` resets the
   database. A production version should use a managed persistent database and
   safe migrations.
-- Next steps: deploy to PythonAnywhere, test both roles on desktop and phone,
-  add a customer account to the live instance, and replace the pending live
-  URL above with the assigned address.
+- Next steps: test on a physical phone and with an outside-class tester, then
+  consider a managed database and safe migrations before any real business
+  use. The mobile check for this assignment used a 390px responsive browser
+  viewport, not a physical phone.
 
 ## Project choice
 
