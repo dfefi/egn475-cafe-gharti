@@ -19,6 +19,9 @@
     <li>{{ item.quantity }} × {{ item.name }}</li>
     {% endfor %}
   </ul>
+  {% if order.notes %}
+  <p><strong>Your notes:</strong> {{ order.notes }}</p>
+  {% endif %}
   <footer>
     <a href="{{ url_for('order_status') }}?order-number={{ order.id }}" role="button">Check order status</a>
     <a href="{{ url_for('menu') }}" role="button" class="secondary">Order something else</a>

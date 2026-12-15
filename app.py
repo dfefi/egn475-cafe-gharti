@@ -343,7 +343,7 @@ def confirmation_redirect():
 def confirmation(order_id):
     connection = db.get_db()
     order = connection.execute(
-        "SELECT id, customer_name, status FROM orders "
+        "SELECT id, customer_name, status, notes FROM orders "
         "WHERE id = ? AND user_id = ?",
         (order_id, g.user["id"]),
     ).fetchone()
