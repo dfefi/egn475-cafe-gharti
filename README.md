@@ -1,5 +1,99 @@
 # Cafe Gharti
 
+Cafe Gharti is a Flask café-ordering prototype where customers place orders and kitchen staff track them from received through picked up.
+
+## Live demo
+
+Deployment is pending PythonAnywhere account setup. After deployment, replace
+the URL below with the assigned live address:
+
+`https://YOUR_PYTHONANYWHERE_USERNAME.pythonanywhere.com`
+
+## Option and target users
+
+This is **Option A: Café order board**. It is designed for café customers who
+want to order and follow their order status, and kitchen staff who need a
+shared board for preparing and completing orders.
+
+## Features
+
+- Browse available café menu items and prices.
+- Register and sign in as a customer; place orders with quantity and special
+  notes.
+- View personal orders, order status, and confirmation details.
+- Let staff move orders through the allowed kitchen workflow.
+- Let staff add, edit, and remove menu items.
+- Validate form input and protect staff-only routes.
+- Persist menu items, users, and orders in SQLite.
+
+## Screenshots
+
+| Menu | Place an order |
+|---|---|
+| ![Cafe Gharti menu](submission-assets/01-menu-list.png) | ![Order form](submission-assets/03-filled-form.png) |
+
+| Customer order history | Staff kitchen board |
+|---|---|
+| ![Customer order history](submission-assets/w6-customer-my-orders.png) | ![Staff kitchen board](submission-assets/w6-staff-kitchen.png) |
+
+## Run locally
+
+From PowerShell, clone the repository, create and activate a virtual
+environment, install dependencies, initialize a fresh database, and start
+Flask:
+
+```powershell
+git clone https://github.com/dfefi/egn475-cafe-gharti.git
+cd egn475-cafe-gharti
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m flask --app app init-db
+python -m flask --app app run
+```
+
+Open `http://127.0.0.1:5000/`. `init-db` rebuilds the database and replaces its
+contents, so run it only when setting up a fresh database. To run the test
+suite, use `python -m pytest -v`.
+
+The database is stored at `instance/cafe.sqlite`. The app creates its instance
+directory automatically. For local use, Flask has a development-only
+`SECRET_KEY` fallback; set the `SECRET_KEY` environment variable when running
+outside local development, and never commit a production secret.
+
+## Demo accounts
+
+- **Staff:** username `staff`, password `staff1234` (seeded by `init-db`;
+  demonstration use only).
+- **Customer:** register a customer account at `/register`. For a demo, use
+  username `maya` and a test-only password such as `CafeTest1234!`. Do not
+  reuse this password on any other service.
+
+The customer account is registered through the app; the database seed creates
+the staff account and sample menu/orders.
+
+## How Copilot was used
+
+Copilot was used to draft parts of the Flask routes, Jinja templates, and
+pytest coverage. Generated code was reviewed against the app's actual routes,
+database fields, role checks, and edge cases; tests and bug fixes were checked
+locally before being kept. The course-specific AI logs below record examples
+and decisions.
+
+## Known limitations and next steps
+
+- This is a learning prototype, not a production ordering system. It has no
+  payment processing, inventory management, email/SMS notifications, or
+  delivery workflow.
+- Demo credentials are intentionally simple and must not be used for real
+  accounts. Replace or remove them before any non-classroom use.
+- The menu and sample orders are static seed data; `init-db` resets the
+  database. A production version should use a managed persistent database and
+  safe migrations.
+- Next steps: deploy to PythonAnywhere, test both roles on desktop and phone,
+  add a customer account to the live instance, and replace the pending live
+  URL above with the assigned address.
+
 ## Project choice
 
 I chose the cafe ordering application option because I understand the customer
