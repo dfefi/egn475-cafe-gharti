@@ -22,8 +22,8 @@ wireframe and HTML can be compared directly.
 
 - Header: Cafe Gharti name and the same customer links.
 - Heading: **Your order** and review instruction.
-- Items section: **Menu item** select, **Quantity** number input, and optional
-  **Special notes** textarea.
+- Items section: one **Quantity** number input for each available menu item,
+  plus optional **Special notes** textarea.
 - Customer section: required **Name for the order** input.
 - Order summary: selected item, quantity, and total.
 - Actions: **Place order** and **Back to menu**.

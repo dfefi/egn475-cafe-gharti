@@ -210,7 +210,7 @@ def logout():
 def menu():
     items = db.get_db().execute(
         "SELECT id, name, category, description, price_cents, available "
-        "FROM menu_items ORDER BY name"
+        "FROM menu_items WHERE available = 1 ORDER BY name"
     ).fetchall()
     return render_template("menu.html", items=items)
 
@@ -240,29 +240,55 @@ def place_order():
 
     if request.method == "POST":
         customer_name = form.get("customer-name", "").strip()
-        item_id = form.get("item", type=int)
-        quantity = form.get("quantity", type=int)
         notes = form.get("notes", "").strip()
+        selected_items = []
 
         if not customer_name:
             errors.append("Enter a name for the order.")
         elif len(customer_name) > 80:
             errors.append("The customer name must be 80 characters or fewer.")
 
-        if quantity is None or not 1 <= quantity <= 20:
-            errors.append("Quantity must be a whole number from 1 to 20.")
-
         if len(notes) > 500:
             errors.append("Special notes must be 500 characters or fewer.")
 
-        item = None
-        if item_id is not None:
-            item = connection.execute(
-                "SELECT id FROM menu_items WHERE id = ? AND available = 1",
-                (item_id,),
-            ).fetchone()
-        if item is None:
-            errors.append("Choose an available menu item.")
+        if any(key.startswith("quantity-") for key in form):
+            for item in items:
+                raw_quantity = form.get(f"quantity-{item['id']}", "").strip()
+                if raw_quantity in ("", "0"):
+                    continue
+                try:
+                    quantity = int(raw_quantity)
+                except ValueError:
+                    errors.append(
+                        "Quantity must be a whole number from 1 to 20."
+                    )
+                    continue
+                if not 1 <= quantity <= 20:
+                    errors.append(
+                        "Quantity must be a whole number from 1 to 20."
+                    )
+                    continue
+                selected_items.append((item["id"], quantity))
+        else:
+            item_id = form.get("item", type=int)
+            quantity = form.get("quantity", type=int)
+            if quantity is None or not 1 <= quantity <= 20:
+                errors.append("Quantity must be a whole number from 1 to 20.")
+
+            item = None
+            if item_id is not None:
+                item = connection.execute(
+                    "SELECT id FROM menu_items "
+                    "WHERE id = ? AND available = 1",
+                    (item_id,),
+                ).fetchone()
+            if item is None:
+                errors.append("Choose an available menu item.")
+            elif quantity is not None and 1 <= quantity <= 20:
+                selected_items.append((item_id, quantity))
+
+        if not selected_items and not errors:
+            errors.append("Choose at least one menu item.")
 
         if not errors:
             cursor = connection.execute(
@@ -271,10 +297,13 @@ def place_order():
                 (g.user["id"], customer_name, notes),
             )
             order_id = cursor.lastrowid
-            connection.execute(
+            connection.executemany(
                 "INSERT INTO order_items (order_id, menu_item_id, quantity) "
                 "VALUES (?, ?, ?)",
-                (order_id, item_id, quantity),
+                [
+                    (order_id, item_id, quantity)
+                    for item_id, quantity in selected_items
+                ],
             )
             connection.commit()
             flash("Order placed successfully.", "success")
@@ -339,6 +368,32 @@ def orders():
             }
         )
     return render_template("orders.html", orders=history)
+
+
+@app.route("/order-history")
+@login_required
+@staff_required
+def order_history():
+    connection = db.get_db()
+    rows = connection.execute(
+        "SELECT id, customer_name AS customer, status "
+        "FROM orders ORDER BY created_at DESC, id DESC"
+    ).fetchall()
+    history = []
+    for row in rows:
+        line_items = get_order_line_items(connection, row["id"])
+        history.append(
+            {
+                "id": row["id"],
+                "customer": row["customer"],
+                "line_items": ", ".join(
+                    f"{item['quantity']} × {item['name']}"
+                    for item in line_items
+                ),
+                "status": row["status"].title(),
+            }
+        )
+    return render_template("order_history.html", orders=history)
 
 
 @app.route("/confirmation")

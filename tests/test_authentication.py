@@ -78,6 +78,7 @@ class AuthenticationTest(unittest.TestCase):
             "/orders",
             "/status",
             "/kitchen",
+            "/order-history",
             "/menu-admin",
             "/admin/menu/new",
         ):
@@ -96,6 +97,7 @@ class AuthenticationTest(unittest.TestCase):
 
         staff_pages = (
             ("GET", "/kitchen"),
+            ("GET", "/order-history"),
             ("GET", "/menu-admin"),
             ("GET", "/admin/menu/new"),
             ("GET", "/admin/menu/1/edit"),

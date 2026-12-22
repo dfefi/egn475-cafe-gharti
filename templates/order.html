@@ -20,17 +20,24 @@
   <section id="order-items" aria-labelledby="items-heading">
     <h2 id="items-heading">Items</h2>
     {% if items %}
-    <label for="item">Menu item</label>
-    <select id="item" name="item">
-      {% for item in items %}
-      <option value="{{ item.id }}" {% if form.get('item', '')|string == item.id|string %}selected{% endif %}>{{ item.name }} — ${{ "%.2f"|format(item.price_cents / 100) }}</option>
-      {% endfor %}
-    </select>
+    <p>Choose one or more items and set each quantity. Leave items at 0 to skip them.</p>
+    {% for item in items %}
+    <label for="quantity-{{ item.id }}">{{ item.name }} — ${{ "%.2f"|format(item.price_cents / 100) }}</label>
+    {% set quantity_field = "quantity-" ~ item.id %}
+    {% set selected_item = form.get('item', '')|string == item.id|string %}
+    {% set default_quantity = form.get('quantity', '0') if selected_item and request.method == 'POST' else ('1' if selected_item else '0') %}
+    <input id="quantity-{{ item.id }}" name="{{ quantity_field }}" type="number" min="0" max="20" step="1" data-price-cents="{{ item.price_cents }}" value="{{ form.get(quantity_field, default_quantity) }}">
+    {% endfor %}
     {% else %}
     <p>No menu items are currently available.</p>
     {% endif %}
-    <label for="quantity">Quantity</label>
-    <input id="quantity" name="quantity" type="number" min="1" max="20" step="1" value="{{ form.get('quantity', '1') }}" required>
+    <section aria-labelledby="summary-heading">
+      <h3 id="summary-heading">Order summary</h3>
+      <ul id="selected-items">
+        <li>No items selected yet.</li>
+      </ul>
+      <p>Estimated subtotal: <output id="order-subtotal" aria-live="polite">$0.00</output></p>
+    </section>
     <label for="notes">Special notes <small>(optional)</small></label>
     <textarea id="notes" name="notes" rows="2" maxlength="500" placeholder="For example: no sugar">{{ form.get('notes', '') }}</textarea>
   </section>
@@ -42,4 +49,50 @@
   <button type="submit" {% if not items %}disabled{% endif %}>Place order</button>
   <a href="{{ url_for('menu') }}" role="button" class="secondary">Back to menu</a>
 </form>
+<script>
+  const quantityInputs = document.querySelectorAll(
+    '#order-items input[name^="quantity-"]'
+  );
+  const selectedItems = document.querySelector('#selected-items');
+  const subtotal = document.querySelector('#order-subtotal');
+  const currency = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD'
+  });
+
+  function updateOrderSummary() {
+    let totalCents = 0;
+    const selections = [];
+
+    quantityInputs.forEach((input) => {
+      const quantity = Number(input.value);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+        return;
+      }
+
+      totalCents += quantity * Number(input.dataset.priceCents);
+      selections.push(`${quantity} × ${input.labels[0].textContent}`);
+    });
+
+    selectedItems.replaceChildren();
+    if (selections.length === 0) {
+      const empty = document.createElement('li');
+      empty.textContent = 'No items selected yet.';
+      selectedItems.append(empty);
+    } else {
+      selections.forEach((selection) => {
+        const row = document.createElement('li');
+        row.textContent = selection;
+        selectedItems.append(row);
+      });
+    }
+    subtotal.value = currency.format(totalCents / 100);
+    subtotal.textContent = currency.format(totalCents / 100);
+  }
+
+  quantityInputs.forEach((input) => {
+    input.addEventListener('input', updateOrderSummary);
+  });
+  updateOrderSummary();
+</script>
 {% endblock %}

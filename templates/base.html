@@ -35,6 +35,7 @@
           <li><a href="{{ url_for('order_status') }}">Order status</a></li>
           {% if g.user["role"] == "staff" %}
             <li><a href="{{ url_for('kitchen') }}">Kitchen board</a></li>
+            <li><a href="{{ url_for('order_history') }}">Order history</a></li>
             <li><a href="{{ url_for('menu_admin') }}">Manage menu</a></li>
           {% endif %}
           <li><span>Signed in as {{ g.user["username"] }}</span></li>

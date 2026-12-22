@@ -29,23 +29,23 @@ confidently.
 1. **Given** the menu contains available items, **when** the customer opens the
    menu, **then** each available item shows its name, description, and price.
 2. **Given** an item is sold out, **when** the customer opens the menu, **then**
-   that item is clearly marked unavailable and cannot be selected.
+   that item is not listed and cannot be selected for an order.
 
-### US-2 — Select an item and quantity
+### US-2 — Select one or more items and quantities
 
 **Priority:** Must-have
 
-**As a** customer, **I want** to select an available item and quantity, **so
-that** my order contains the food and drink I want.
+**As a** customer, **I want** to select one or more available items and set
+each quantity, **so that** my order contains the food and drink I want.
 
 **Acceptance criteria**
 
-1. **Given** an item is available, **when** the customer selects a positive
-   quantity, **then** the selected item and quantity appear in the order
-   summary.
-2. **Given** the quantity is empty, zero, or negative, **when** the customer
-   tries to add the item, **then** the order is not updated and a message asks
-   for a valid quantity.
+1. **Given** available items are listed, **when** the customer submits one or
+   more quantities from 1 to 20, **then** each selected item and quantity is
+   saved with the order.
+2. **Given** the customer submits no selected items or an invalid quantity,
+   **when** the order is submitted, **then** no order is created and a clear
+   message explains what to correct.
 
 ### US-3 — Submit an order with a customer name
 
@@ -143,20 +143,22 @@ status, **so that** I can prepare them in an organized order.
    status-change action, **then** the action is refused with a permission
    message and no order data is changed.
 
-### US-9 — Review recently completed orders
+### US-9 — Review recent orders as staff
 
 **Priority:** Should-have
 
-**As a** kitchen staff member, **I want** to review recently picked-up orders,
-**so that** I can confirm what has already been completed during a busy shift.
+**As a** kitchen staff member, **I want** to review all recent orders,
+**so that** I can check their details regardless of which customer placed them.
 
 **Acceptance criteria**
 
-1. **Given** picked-up orders exist, **when** Luis opens order history, **then**
-   the recent orders show their identifiers, customer names, items, and
-   completion status.
-2. **Given** no orders have been picked up, **when** Luis opens order history,
-   **then** an empty-state message explains that there are no completed orders.
+1. **Given** customer orders exist, **when** Luis opens staff order history,
+   **then** the recent orders show their identifiers, customer names, items,
+   and statuses.
+2. **Given** no orders exist, **when** Luis opens staff order history,
+   **then** an empty-state message explains that there are no orders to show.
+3. **Given** the user is a customer, **when** they open staff order history,
+   **then** the request is denied.
 
 ## INVEST review and decisions
 
